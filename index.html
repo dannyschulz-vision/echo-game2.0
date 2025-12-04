@@ -2,16 +2,28 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
     <title>ECHO</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        /* --- GRUNDLEGENDES RESET --- */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh; /* Erzwingt volle Höhe */
+            background-color: #050505;
+            overflow: hidden; /* Verhindert Scrollen */
+            position: fixed; /* Fixiert das Fenster */
+            top: 0;
+            left: 0;
+        }
+
         :root {
             --bg-color: #050505;
             --ui-color: #ffffff;
             --accent-red: #ff003c;
             --accent-green: #00ff66;
-            --glass: rgba(255, 255, 255, 0.1);
             --col-up: #ff003c;   
             --col-right: #00f0ff; 
             --col-down: #ffffff; 
@@ -22,34 +34,19 @@
             box-sizing: border-box;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
-            touch-action: manipulation; /* Verbessert Touch-Reaktion */
+            touch-action: none; /* Wichtig für Handy-Steuerung */
         }
 
-        html, body {
-            margin: 0;
-            padding: 0;
-            background-color: var(--bg-color);
-            color: var(--ui-color);
-            font-family: 'Verdana', sans-serif;
-            height: 100%; /* Wichtig für Iframe */
-            width: 100%;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
-
-        /* --- ROTATION WARNING OVERLAY --- */
+        /* --- WARNUNG OVERLAY (QUERFORMAT) --- */
         #orientation-warning {
-            display: none;
+            display: none; /* Standardmäßig aus, wird per JS aktiviert */
             position: fixed;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
+            width: 100vw;
+            height: 100vh;
             background: #000;
-            z-index: 9999;
+            z-index: 99999;
             flex-direction: column;
             justify-content: center;
             align-items: center;
@@ -58,17 +55,19 @@
         }
         
         #orientation-warning i {
-            font-size: 50px;
-            margin-bottom: 20px;
+            font-size: 60px;
+            margin-bottom: 30px;
             color: var(--accent-red);
             animation: rotate-icon 2s infinite ease-in-out;
         }
 
         #orientation-warning p {
-            font-size: 18px;
+            font-size: 20px;
             color: #fff;
             text-transform: uppercase;
             letter-spacing: 2px;
+            font-family: 'Verdana', sans-serif;
+            line-height: 1.5;
         }
 
         @keyframes rotate-icon {
@@ -77,178 +76,121 @@
             100% { transform: rotate(0deg); }
         }
 
-        /* Zeige Warnung NUR auf Handy im Portrait Modus */
-        @media only screen and (orientation: portrait) and (max-width: 850px) {
-            #orientation-warning { display: flex; }
-            #mainMenu, .game-container, .status-container, .mobile-controls, .footer { display: none !important; }
-        }
+        /* --- SPIEL CSS --- */
+        #starfield { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
+        #flash-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; pointer-events: none; z-index: 200; transition: opacity 0.1s ease-out; }
+        
+        .game-ui-element { opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
+        .game-ui-element.active { opacity: 1; pointer-events: auto; }
 
-        /* --- STANDARD GAME CSS --- */
-        #starfield {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;
-        }
-        #flash-overlay {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; pointer-events: none; z-index: 200; transition: opacity 0.1s ease-out;
-        }
-        .game-ui-element {
-            opacity: 0; pointer-events: none; transition: opacity 0.5s ease;
-        }
-        .game-ui-element.active {
-            opacity: 1; pointer-events: auto;
-        }
         .menu-btn {
-            position: absolute; top: 20px; right: 20px; z-index: 100;
+            position: absolute; top: 15px; right: 15px; z-index: 100;
             background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255,255,255,0.3);
-            color: #fff; padding: 12px 18px; border-radius: 8px; cursor: pointer;
+            color: #fff; padding: 10px 15px; border-radius: 8px; cursor: pointer;
             font-size: 20px; backdrop-filter: blur(4px); display: none; 
         }
-        .menu-btn.active { display: block; opacity: 1; pointer-events: auto; }
+        .menu-btn.active { display: block; }
 
-        .top-level-display {
-            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
-            font-size: 16px; letter-spacing: 3px; color: rgba(255,255,255,0.6); z-index: 10; text-transform: uppercase;
-        }
+        .top-level-display { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); font-size: 16px; letter-spacing: 3px; color: rgba(255,255,255,0.6); z-index: 10; font-family: 'Verdana', sans-serif; }
 
-        .status-container {
-            position: absolute; top: 10%; width: 100%; text-align: center; z-index: 10; padding: 0 10px;
-        }
-        .status-text {
-            font-size: 20px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: #fff; margin-bottom: 5px; transition: all 0.3s ease;
-        }
-        .sub-status {
-            font-size: 12px; color: var(--accent-green); letter-spacing: 1px; text-transform: uppercase; opacity: 0; transition: opacity 0.3s;
-        }
+        .status-container { position: absolute; top: 10%; width: 100%; text-align: center; z-index: 10; padding: 0 10px; font-family: 'Verdana', sans-serif; }
+        .status-text { font-size: 20px; font-weight: bold; letter-spacing: 2px; color: #fff; margin-bottom: 5px; }
+        .sub-status { font-size: 12px; color: var(--accent-green); letter-spacing: 1px; opacity: 0; }
         .sub-status.visible { opacity: 1; }
-        .sub-status.input-hint { color: #ccc; text-shadow: none; }
         
-        .success-msg { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; color: var(--accent-green); text-shadow: 0 0 15px rgba(0, 255, 100, 0.5); }
-        .status-trip { animation: colorCycle 4s infinite ease-in-out; }
-        .status-static { color: var(--accent-red); text-shadow: 0 0 10px var(--accent-red); }
-        .status-reading { color: #00f0ff; text-shadow: 0 0 10px #00f0ff; }
-
-        @keyframes colorCycle {
-            0% { color: #ff0000; text-shadow: 0 0 10px #00ffff; }
-            50% { color: #0000ff; text-shadow: 0 0 10px #ffff00; }
-            100% { color: #ff00ff; text-shadow: 0 0 10px #00ff00; }
-        }
-
         .game-container {
-            position: relative; width: 160px; height: 160px;
+            position: relative; width: 150px; height: 150px;
             border: 2px solid var(--ui-color); display: flex; justify-content: center; align-items: center;
             background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(5px);
-            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1); transition: all 0.5s ease; z-index: 5; margin-top: 0;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1); transition: all 0.5s ease; z-index: 5;
         }
         .game-container.exam-mode { border-color: var(--accent-red); box-shadow: 0 0 30px rgba(255, 0, 60, 0.3); background: rgba(50, 0, 10, 0.6); }
 
-        .arrow-display { font-size: 70px; opacity: 0; transform: scale(0.8); transition: all 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .arrow-display { font-size: 60px; opacity: 0; transform: scale(0.8); transition: all 0.1s; }
         .arrow-display.active { opacity: 1; transform: scale(1.2); }
 
-        .counter-display { position: absolute; top: -40px; width: 100%; text-align: center; font-size: 24px; font-weight: 900; color: var(--ui-color); text-shadow: 0 0 10px #000; z-index: 10; }
+        .counter-display { position: absolute; top: -35px; width: 100%; text-align: center; font-size: 20px; font-weight: 900; color: #fff; text-shadow: 0 0 10px #000; z-index: 10; font-family: 'Verdana', sans-serif; }
         
-        .info-under-box { position: absolute; bottom: -60px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
-        .timer-val { font-size: 20px; font-weight: bold; color: var(--accent-red); text-shadow: 0 0 10px var(--accent-red); opacity: 0; }
+        .info-under-box { position: absolute; bottom: -55px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; pointer-events: none; font-family: 'Verdana', sans-serif; }
+        .timer-val { font-size: 18px; font-weight: bold; color: var(--accent-red); opacity: 0; }
         .timer-val.visible { opacity: 1; }
-        .timer-val.green-text { color: #00ff00; text-shadow: 0 0 10px #00ff00; } 
-        .attempts-val { font-size: 12px; font-weight: bold; color: #ccc; letter-spacing: 1px; opacity: 0; }
+        .attempts-val { font-size: 11px; font-weight: bold; color: #ccc; opacity: 0; }
         .attempts-val.visible { opacity: 1; }
 
-        .laser-h, .laser-v { position: absolute; background: var(--ui-color); opacity: 0; transition: opacity 0.1s; }
+        .laser-h, .laser-v { position: absolute; background: var(--ui-color); opacity: 0; transition: opacity 0.1s; pointer-events: none; }
         .laser-h { top: 50%; left: -100vw; width: 200vw; height: 2px; transform: translateY(-50%); }
         .laser-v { left: 50%; top: -100vh; height: 200vh; width: 2px; transform: translateX(-50%); }
 
-        .glow-up { box-shadow: 0 0 50px var(--col-up), inset 0 0 20px var(--col-up); border-color: var(--col-up); }
-        .glow-right { box-shadow: 0 0 50px var(--col-right), inset 0 0 20px var(--col-right); border-color: var(--col-right); }
-        .glow-down { box-shadow: 0 0 50px var(--col-down), inset 0 0 20px var(--col-down); border-color: var(--col-down); }
-        .glow-left { box-shadow: 0 0 50px var(--col-left), inset 0 0 20px var(--col-left); border-color: var(--col-left); }
-        
-        .txt-up { color: var(--col-up); text-shadow: 0 0 20px var(--col-up); }
-        .txt-right { color: var(--col-right); text-shadow: 0 0 20px var(--col-right); }
-        .txt-down { color: var(--col-down); text-shadow: 0 0 20px var(--col-down); }
-        .txt-left { color: var(--col-left); text-shadow: 0 0 20px var(--col-left); }
+        /* Style Klassen für Pfeile */
+        .glow-up { box-shadow: 0 0 30px var(--col-up); border-color: var(--col-up); }
+        .glow-right { box-shadow: 0 0 30px var(--col-right); border-color: var(--col-right); }
+        .glow-down { box-shadow: 0 0 30px var(--col-down); border-color: var(--col-down); }
+        .glow-left { box-shadow: 0 0 30px var(--col-left); border-color: var(--col-left); }
+        .txt-up { color: var(--col-up); } .txt-right { color: var(--col-right); } .txt-down { color: var(--col-down); } .txt-left { color: var(--col-left); }
 
-        .recall-history { position: absolute; bottom: -90px; width: 100%; display: flex; justify-content: center; gap: 5px; height: 20px; }
-        .history-arrow { color: #00ff00; font-size: 18px; text-shadow: 0 0 10px #00ff00; animation: popIn 0.2s ease; }
+        .recall-history { position: absolute; bottom: -80px; width: 100%; display: flex; justify-content: center; gap: 5px; height: 20px; }
+        .history-arrow { color: #00ff00; font-size: 16px; animation: popIn 0.2s ease; }
         @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
 
         .footer {
-            position: fixed; bottom: 0; left: 0; width: 100%; background-color: #000000; border-top: 2px solid #ffffff;
-            padding: 10px; text-align: center; z-index: 60; min-height: 60px; display: flex; align-items: center; justify-content: center;
+            position: fixed; bottom: 0; left: 0; width: 100%; background-color: #000; border-top: 1px solid #fff;
+            padding: 8px; text-align: center; z-index: 60; min-height: 50px; display: flex; align-items: center; justify-content: center;
             transition: opacity 0.5s ease; opacity: 0;
         }
         .footer.visible { opacity: 1; }
-        .footer-text { color: var(--accent-red); font-size: 16px; letter-spacing: 1px; line-height: 1.3; }
+        .footer-text { color: var(--accent-red); font-size: 14px; font-family: 'Verdana', sans-serif; }
 
         /* --- MOBILE CONTROLS --- */
         .mobile-controls {
             display: none; position: fixed; z-index: 50;
+            top: 50%; transform: translateY(-50%);
+            grid-template-columns: 70px 70px 70px; grid-template-rows: 70px 70px; gap: 5px;
         }
         .d-btn {
             background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%;
-            width: 60px; height: 60px; display: flex; justify-content: center; align-items: center;
+            width: 65px; height: 65px; display: flex; justify-content: center; align-items: center;
             font-size: 24px; color: #fff; backdrop-filter: blur(4px);
         }
-        .d-btn:active { background: rgba(255,255,255,0.3); transform: scale(0.95); }
+        .d-btn:active { background: rgba(255,255,255,0.4); transform: scale(0.95); }
+        .d-up { grid-column: 2; grid-row: 1; }
+        .d-left { grid-column: 1; grid-row: 2; }
+        .d-down { grid-column: 2; grid-row: 2; }
+        .d-right { grid-column: 3; grid-row: 2; }
+        .controls-right { right: 20px; }
+        .controls-left { left: 20px; }
 
-        @media (hover: none) and (pointer: coarse) {
-            .mobile-controls { display: grid; top: 50%; transform: translateY(-50%); grid-template-columns: 65px 65px 65px; grid-template-rows: 65px 65px; gap: 5px; }
-            .d-up { grid-column: 2; grid-row: 1; }
-            .d-left { grid-column: 1; grid-row: 2; }
-            .d-down { grid-column: 2; grid-row: 2; }
-            .d-right { grid-column: 3; grid-row: 2; }
-            .controls-right { right: 10px; }
-            .controls-left { left: 10px; }
-            
-            /* Box kleiner machen auf Mobile */
-            .game-container { width: 130px; height: 130px; }
-        }
-
-        /* --- MENU --- */
+        /* --- MENÜ --- */
         .menu-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.95); z-index: 150; display: flex; flex-direction: column;
-            justify-content: center; align-items: center; opacity: 1; pointer-events: auto;
-            transition: opacity 0.5s; overflow-y: auto;
+            justify-content: center; align-items: center; opacity: 1; transition: opacity 0.5s;
+            overflow-y: auto; font-family: 'Verdana', sans-serif;
         }
         .menu-overlay.hidden { opacity: 0; pointer-events: none; }
-        .menu-overlay h1 { font-size: 40px; color: #fff; margin-bottom: 20px; border-bottom: 4px solid var(--accent-red); letter-spacing: 5px; }
-        .menu-overlay p { color: #ccc; text-align: center; line-height: 1.5; max-width: 90%; margin-bottom: 30px; font-size: 14px; }
-        
+        .menu-overlay h1 { font-size: 40px; color: #fff; margin-bottom: 20px; border-bottom: 3px solid var(--accent-red); letter-spacing: 5px; }
         .menu-btn-item {
-            background: transparent; border: 1px solid #fff; color: #fff; padding: 12px 30px; margin: 10px;
-            font-size: 16px; cursor: pointer; width: 250px; text-transform: uppercase; transition: all 0.3s;
+            background: transparent; border: 1px solid #fff; color: #fff; padding: 12px 30px; margin: 8px;
+            font-size: 16px; cursor: pointer; width: 220px; text-transform: uppercase;
         }
         .menu-btn-item:hover { background: #fff; color: #000; }
         
-        .toggle-container { margin-top: 20px; color: #aaa; font-size: 12px; display: flex; align-items: center; gap: 10px; }
-        .epilepsy-warning { margin-top: 30px; color: #ff6600; font-size: 11px; max-width: 80%; text-align: center; opacity: 0.8; }
-
-        /* Infos */
-        .info-content { display: none; background: rgba(0,0,0,0.8); border: 1px solid #444; padding: 15px; margin-top: 10px; text-align: left; max-height: 200px; overflow-y: auto; font-size: 13px; color: #ddd; width: 90%; margin-left: auto; margin-right: auto; }
+        .info-content { display: none; background: rgba(0,0,0,0.8); border: 1px solid #444; padding: 15px; width: 90%; max-width: 400px; margin-top: 10px; color: #ccc; font-size: 13px; text-align: left; }
         .info-content.open { display: block; }
-        .info-toggle-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 8px; margin: 2px; cursor: pointer; width: 45%; }
-        
-        /* Landscape specific tweaks for small screens */
-        @media only screen and (max-height: 500px) and (orientation: landscape) {
-            .menu-overlay { justify-content: flex-start; padding-top: 20px; }
-            .game-container { margin-top: 0; }
-            .status-container { top: 5px; }
-            .footer { min-height: 40px; padding: 5px; }
-            .footer-text { font-size: 14px; }
-        }
+        .info-toggle-btn { background: #333; border: 1px solid #555; color: #fff; padding: 5px 10px; margin: 5px; width: 45%; }
+
     </style>
 </head>
 <body>
 
     <div id="orientation-warning">
         <i class="fa-solid fa-mobile-screen-button"></i>
-        <p>Bitte drehe dein Gerät<br>ins Querformat</p>
+        <p>System erfordert Querformat<br><br>Bitte Gerät drehen</p>
     </div>
 
     <canvas id="starfield"></canvas>
     <div id="flash-overlay"></div>
 
     <button class="menu-btn game-ui-element" id="openMenuBtn"><i class="fa-solid fa-bars"></i></button>
-
     <div class="top-level-display game-ui-element">LVL <span id="levelNum">1</span></div>
 
     <div id="mainMenu" class="menu-overlay">
@@ -256,68 +198,50 @@
             <h1>ECHO</h1>
             
             <div id="menuContent" style="display:flex; flex-direction:column; align-items:center;">
-                <p><strong>Steuerung:</strong> Pfeiltasten / Touch.<br><br>
-                1. <strong>Erstellen:</strong> Sequenz eingeben.<br>
-                2. <strong>Lesen:</strong> Text merken.<br>
-                3. <strong>Prüfung:</strong> Sequenz wiederholen.</p>
+                <p style="color:#ccc; text-align:center; margin-bottom:20px;">Fokus & Gedächtnis Training</p>
                 <button class="menu-btn-item" id="startSystemBtn">STARTEN</button>
-                <div class="epilepsy-warning">⚠️ Enthält blinkende Lichter.</div>
+                <div style="margin-top:20px; font-size:10px; color:#ff6600;">⚠️ Blinkende Lichter enthalten</div>
             </div>
             
             <div id="pauseContent" style="display:none; text-align:center; width: 100%;">
-                <h2 style="color:#fff; margin-bottom:10px;">PAUSE</h2>
-                <button class="menu-btn-item" id="resumeBtn">Fortsetzen</button>
+                <h2 style="color:#fff;">PAUSE</h2>
+                <button class="menu-btn-item" id="resumeBtn">Weiter</button>
                 <button class="menu-btn-item" id="restartBtn">Neustart</button>
                 <button class="menu-btn-item" id="exitBtn">Beenden</button>
                 
-                <div style="width:100%; max-width:600px; margin-top:20px;">
+                <div style="margin-top:15px; width:100%; display:flex; justify-content:center;">
                     <button class="info-toggle-btn" id="btnInstructions">Anleitung</button>
-                    <button class="info-toggle-btn" id="btnWhyEcho">Info</button>
                 </div>
-                
                 <div id="contentInstructions" class="info-content">
-                    <h3>Anleitung</h3>
-                    <p>1. <strong>Erstellen:</strong> Drücke eine beliebige Reihenfolge. Merke sie dir.</p>
-                    <p>2. <strong>Lesen:</strong> Ein Satz erscheint.</p>
-                    <p>3. <strong>Prüfung:</strong> Wiederhole deine Sequenz exakt.</p>
-                </div>
-
-                <div id="contentWhyEcho" class="info-content">
-                    <h3>Info</h3>
-                    <p>Ein Training für Fokus und Kurzzeitgedächtnis.</p>
+                    1. <strong>Eingabe:</strong> Drücke Pfeiltasten. Merken.<br>
+                    2. <strong>Lesen:</strong> Glaubenssatz lesen.<br>
+                    3. <strong>Prüfung:</strong> Sequenz wiederholen.
                 </div>
             </div>
 
             <div id="endGameContent" style="display:none; text-align:center;">
-                <div style="color:#fff; border:1px solid #fff; padding:20px; background:rgba(0,0,0,0.8);">
-                    ENDE.<br>Danke fürs Spielen.
-                </div>
+                <div style="color:#fff; border:1px solid #fff; padding:20px;">ENDE.<br>Danke fürs Spielen.</div>
             </div>
 
-            <div class="toggle-container" id="handToggleContainer">
-                <span>Linkshänder:</span>
-                <input type="checkbox" id="leftHandToggle">
+            <div style="margin-top:20px; color:#888; font-size:12px;">
+                Linkshänder: <input type="checkbox" id="leftHandToggle">
             </div>
         </div>
     </div>
 
     <div class="status-container game-ui-element">
-        <div class="status-text status-trip" id="statusText">BEREIT</div>
-        <div class="sub-status" id="subStatus">MERKE DIR DIE SEQUENZ</div>
+        <div class="status-text" id="statusText">BEREIT</div>
+        <div class="sub-status" id="subStatus">MERKEN</div>
     </div>
 
     <div class="game-container game-ui-element" id="gameBox">
         <div class="counter-display" id="counterDisplay">0 / 4</div>
         <div class="arrow-display" id="arrowIcon">➔</div>
-        
-        <div class="laser-h" id="laserH"></div>
-        <div class="laser-v" id="laserV"></div>
-
+        <div class="laser-h" id="laserH"></div> <div class="laser-v" id="laserV"></div>
         <div class="info-under-box">
             <div class="timer-val" id="timerValue">0.00</div>
             <div class="attempts-val" id="attemptsDisplay">HP: 10</div>
         </div>
-
         <div class="recall-history" id="recallHistory"></div>
     </div>
 
@@ -333,47 +257,44 @@
     </div>
 
     <script>
+        // --- ORIENTATION CHECK LOGIC ---
+        const warningEl = document.getElementById('orientation-warning');
+        
+        function checkOrientation() {
+            // Wenn Breite kleiner als Höhe ist -> Portrait Modus (Schlecht fürs Spiel)
+            // Wir prüfen auch ob es ein Handy ist (Touch vorhanden)
+            const isPortrait = window.innerHeight > window.innerWidth;
+            const isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+            if (isMobile && isPortrait) {
+                warningEl.style.display = 'flex';
+                document.getElementById('mainMenu').style.display = 'none'; // Menü ausblenden
+            } else {
+                warningEl.style.display = 'none';
+                if(STATE.phase === 'MENU') document.getElementById('mainMenu').style.display = 'flex';
+            }
+        }
+
+        window.addEventListener('resize', checkOrientation);
+        window.addEventListener('orientationchange', () => { setTimeout(checkOrientation, 200); });
+        
+        // --- GAME LOGIC ---
         const CONFIG = { maxLevel: 99, timePerKeyRecall: 6000, readingTime: 4000, baseBpm: 60, maxAttempts: 10 };
-        const STATE = { level: 1, phase: 'MENU', sequence: [], recallIndex: 0, timer: null, attemptsLeft: 10, audioCtx: null, beatCount: 0, musicRunning: false, pausedPhase: null, isLeftHanded: false, gameStarted: false };
-        const AFFIRMATIONS = [
-            "Mein Geist ist klar.", "Ich erinnere mich gut.", "Ich vertraue mir.", 
-            "Ich bin ruhig.", "Ich bin kreativ.", "Fokus ist meine Stärke.", 
-            "Ich lerne leicht.", "Ich bin stark."
-        ];
-
+        const STATE = { level: 1, phase: 'MENU', sequence: [], recallIndex: 0, timer: null, attemptsLeft: 10, audioCtx: null, beatCount: 0, musicRunning: false, pausedPhase: null, isLeftHanded: false };
+        const AFFIRMATIONS = ["Mein Geist ist klar.", "Ich erinnere mich.", "Ich bin ruhig.", "Fokus ist Stärke.", "Ich lerne leicht."];
+        
         const els = {
-            levelNum: document.getElementById('levelNum'),
-            status: document.getElementById('statusText'),
-            subStatus: document.getElementById('subStatus'),
-            box: document.getElementById('gameBox'),
-            counter: document.getElementById('counterDisplay'),
-            arrow: document.getElementById('arrowIcon'),
-            gameUiElements: document.querySelectorAll('.game-ui-element'),
-            openMenuBtn: document.getElementById('openMenuBtn'),
-            mainMenu: document.getElementById('mainMenu'),
-            menuContent: document.getElementById('menuContent'),
-            pauseContent: document.getElementById('pauseContent'),
-            endGameContent: document.getElementById('endGameContent'),
-            handToggleContainer: document.getElementById('handToggleContainer'),
-            startSystemBtn: document.getElementById('startSystemBtn'),
-            resumeBtn: document.getElementById('resumeBtn'),
-            restartBtn: document.getElementById('restartBtn'),
-            exitBtn: document.getElementById('exitBtn'),
-            leftHandToggle: document.getElementById('leftHandToggle'),
-            btnInstructions: document.getElementById('btnInstructions'),
-            btnWhyEcho: document.getElementById('btnWhyEcho'),
-            contentInstructions: document.getElementById('contentInstructions'),
-            contentWhyEcho: document.getElementById('contentWhyEcho'),
-            lasers: { h: document.getElementById('laserH'), v: document.getElementById('laserV') },
-            history: document.getElementById('recallHistory'),
-            attempts: document.getElementById('attemptsDisplay'),
-            timerDisplay: document.getElementById('timerValue'),
-            flash: document.getElementById('flash-overlay'),
-            footer: document.getElementById('footer'),
-            footerText: document.getElementById('footerText'),
-            mobileControls: document.getElementById('mobileControls')
+            levelNum: document.getElementById('levelNum'), status: document.getElementById('statusText'), subStatus: document.getElementById('subStatus'),
+            box: document.getElementById('gameBox'), counter: document.getElementById('counterDisplay'), arrow: document.getElementById('arrowIcon'),
+            gameUiElements: document.querySelectorAll('.game-ui-element'), openMenuBtn: document.getElementById('openMenuBtn'),
+            mainMenu: document.getElementById('mainMenu'), menuContent: document.getElementById('menuContent'), pauseContent: document.getElementById('pauseContent'),
+            endGameContent: document.getElementById('endGameContent'), startSystemBtn: document.getElementById('startSystemBtn'),
+            resumeBtn: document.getElementById('resumeBtn'), restartBtn: document.getElementById('restartBtn'), exitBtn: document.getElementById('exitBtn'),
+            leftHandToggle: document.getElementById('leftHandToggle'), btnInstructions: document.getElementById('btnInstructions'), contentInstructions: document.getElementById('contentInstructions'),
+            lasers: { h: document.getElementById('laserH'), v: document.getElementById('laserV') }, history: document.getElementById('recallHistory'),
+            attempts: document.getElementById('attemptsDisplay'), timerDisplay: document.getElementById('timerValue'), flash: document.getElementById('flash-overlay'),
+            footer: document.getElementById('footer'), footerText: document.getElementById('footerText'), mobileControls: document.getElementById('mobileControls')
         };
-
         const arrows = {
             'ArrowUp': { char: '▲', class: 'glow-up', txt: 'txt-up', color: '#ff003c', freq: 440 },
             'ArrowRight': { char: '▶', class: 'glow-right', txt: 'txt-right', color: '#00f0ff', freq: 329.63 },
@@ -381,264 +302,115 @@
             'ArrowLeft': { char: '◀', class: 'glow-left', txt: 'txt-left', color: '#ffea00', freq: 261.63 }
         };
 
+        // Init Check
+        checkOrientation();
+
         function initAudio() {
             if (!STATE.audioCtx) STATE.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (STATE.audioCtx.state === 'suspended') STATE.audioCtx.resume();
             if (!STATE.musicRunning) { STATE.musicRunning = true; scheduleNextBeat(); }
         }
-
-        function playOsc(freq, type, duration, vol = 0.1, detune = 0, time = 0) {
+        function playOsc(freq, type, duration, vol=0.1, time=0) {
             if (!STATE.audioCtx || STATE.phase === 'PAUSED' || STATE.phase === 'MENU') return;
             const t = time || STATE.audioCtx.currentTime;
-            const osc = STATE.audioCtx.createOscillator();
-            const gain = STATE.audioCtx.createGain();
-            osc.type = type; osc.frequency.value = freq; osc.detune.value = detune;
+            const osc = STATE.audioCtx.createOscillator(); const gain = STATE.audioCtx.createGain();
+            osc.type = type; osc.frequency.value = freq;
             osc.connect(gain); gain.connect(STATE.audioCtx.destination);
-            osc.start(t); gain.gain.setValueAtTime(vol, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-            osc.stop(t + duration);
+            osc.start(t); gain.gain.setValueAtTime(vol, t); gain.gain.exponentialRampToValueAtTime(0.001, t + duration); osc.stop(t + duration);
         }
-
         function scheduleNextBeat() {
             if (!STATE.musicRunning) return;
-            const tempo = CONFIG.baseBpm + (STATE.level % 30);
-            const beatDur = 60 / tempo;
-            if(STATE.phase !== 'PAUSED' && STATE.phase !== 'MENU') playMusicLayers(STATE.audioCtx.currentTime, beatDur, STATE.level);
-            STATE.beatCount++;
-            setTimeout(() => scheduleNextBeat(), beatDur * 1000);
+            const beatDur = 60 / (CONFIG.baseBpm + (STATE.level % 30));
+            if(STATE.phase !== 'PAUSED' && STATE.phase !== 'MENU') {
+                const t = STATE.audioCtx.currentTime;
+                playOsc(55 + (STATE.level%12)*5, 'triangle', 0.1, 0.4, t);
+                if (STATE.beatCount % 2 !== 0) playOsc(8000, 'square', 0.05, 0.05, t);
+            }
+            STATE.beatCount++; setTimeout(scheduleNextBeat, beatDur * 1000);
         }
-
-        function playMusicLayers(time, duration, level) {
-            const root = 55 + (level % 12) * 5;
-            const barStart = STATE.beatCount % 4 === 0;
-            playOsc(root, 'triangle', 0.1, 0.4, -10, time);
-            if (barStart) playOsc(root / 2, 'sawtooth', duration * 4, 0.1, 0, time);
-            if (STATE.beatCount % 2 !== 0) playOsc(8000, 'square', 0.05, 0.05, 0, time);
-        }
-
         function playKeySound(key) {
             if (!STATE.audioCtx || !arrows[key]) return;
-            const freq = arrows[key].freq;
-            const t = STATE.audioCtx.currentTime;
-            const osc = STATE.audioCtx.createOscillator();
-            const gain = STATE.audioCtx.createGain();
-            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, t);
-            osc.frequency.exponentialRampToValueAtTime(freq * 0.5, t + 0.3);
-            gain.gain.setValueAtTime(0.15, t); gain.gain.linearRampToValueAtTime(0, t + 0.3);
-            osc.connect(gain); gain.connect(STATE.audioCtx.destination);
-            osc.start(); osc.stop(t + 0.3);
+            playOsc(arrows[key].freq, 'sawtooth', 0.3, 0.15);
         }
-
         function playErrorSound() {
             if (!STATE.audioCtx) return;
-            const t = STATE.audioCtx.currentTime;
-            playOsc(80, 'sawtooth', 0.5, 0.3, 0, t); playOsc(75, 'sawtooth', 0.5, 0.3, 0, t);
+            playOsc(80, 'sawtooth', 0.5, 0.3); playOsc(75, 'sawtooth', 0.5, 0.3);
         }
-
-        function triggerFlash(color = 'white') {
+        function triggerFlash(color) {
             els.flash.style.backgroundColor = color; els.flash.style.opacity = '0.5';
             setTimeout(() => { els.flash.style.opacity = '0'; }, 100);
         }
-
         function triggerVisuals(key) {
             const style = arrows[key];
-            els.box.className = 'game-container ' + style.class;
-            if(STATE.phase === 'RECALLING' || STATE.phase === 'READY_TO_RECALL') els.box.classList.add('exam-mode');
+            els.box.className = 'game-container ' + style.class + ((STATE.phase === 'RECALLING') ? ' exam-mode' : '');
             els.arrow.innerHTML = style.char; els.arrow.className = 'arrow-display active ' + style.txt;
             els.lasers.h.style.backgroundColor = style.color; els.lasers.v.style.backgroundColor = style.color;
             els.lasers.h.style.opacity = '1'; els.lasers.v.style.opacity = '1';
             setTimeout(() => {
-                els.box.className = (STATE.phase === 'RECALLING' || STATE.phase === 'READY_TO_RECALL') ? 'game-container exam-mode' : 'game-container';
-                els.arrow.classList.remove('active');
-                els.lasers.h.style.opacity = '0'; els.lasers.v.style.opacity = '0';
+                els.box.className = (STATE.phase === 'RECALLING') ? 'game-container exam-mode' : 'game-container';
+                els.arrow.classList.remove('active'); els.lasers.h.style.opacity = '0'; els.lasers.v.style.opacity = '0';
             }, 150);
         }
 
-        const canvas = document.getElementById('starfield');
-        const ctx = canvas.getContext('2d');
+        // Starfield
+        const canvas = document.getElementById('starfield'); const ctx = canvas.getContext('2d');
         let width, height, stars = [];
-
-        function resizeCanvas() {
-            width = window.innerWidth; height = window.innerHeight;
-            canvas.width = width; canvas.height = height;
-            initStars();
-        }
-
-        function initStars() {
-            stars = [];
-            for(let i=0; i<400; i++) {
-                stars.push({
-                    x: Math.random() * width - width/2, y: Math.random() * height - height/2,
-                    z: Math.random() * width, color: `hsl(${Math.random()*360}, 70%, 80%)`
-                });
-            }
-        }
-
+        function resizeCanvas() { width = window.innerWidth; height = window.innerHeight; canvas.width = width; canvas.height = height; initStars(); }
+        function initStars() { stars = []; for(let i=0; i<300; i++) stars.push({x: Math.random()*width-width/2, y: Math.random()*height-height/2, z: Math.random()*width}); }
         function animateStars() {
             ctx.fillStyle = "rgba(5, 5, 5, 0.3)"; ctx.fillRect(0, 0, width, height);
-            const speed = 0.5 + (STATE.level * 0.05);
-            for(let i=0; i<stars.length; i++) {
-                let s = stars[i];
-                s.z -= speed;
-                if(s.z <= 0) { s.x = Math.random() * width - width/2; s.y = Math.random() * height - height/2; s.z = width; }
-                let k = 128.0 / s.z; let px = s.x * k + width/2; let py = s.y * k + height/2;
-                if(px >= 0 && px <= width && py >= 0 && py <= height) {
-                    let size = (1 - s.z / width) * 3.0;
-                    ctx.beginPath(); ctx.arc(px, py, size, 0, Math.PI*2); ctx.fillStyle = s.color; ctx.fill();
-                }
-            }
+            stars.forEach(s => {
+                s.z -= (0.5 + STATE.level*0.05); if(s.z <= 0) { s.x=Math.random()*width-width/2; s.y=Math.random()*height-height/2; s.z=width; }
+                let k = 128.0/s.z; let px = s.x*k+width/2; let py = s.y*k+height/2;
+                if(px>=0 && px<=width && py>=0 && py<=height) { ctx.beginPath(); ctx.fillStyle=`hsl(${Math.random()*360},70%,80%)`; ctx.arc(px,py,(1-s.z/width)*3,0,Math.PI*2); ctx.fill(); }
+            });
             requestAnimationFrame(animateStars);
         }
         window.addEventListener('resize', resizeCanvas); resizeCanvas(); animateStars();
 
-        function openPauseMenu() {
-            if (STATE.phase === 'IDLE' || STATE.phase === 'SUCCESS_ANIM' || STATE.phase === 'FAILED') return;
-            STATE.pausedPhase = STATE.phase; STATE.phase = 'PAUSED'; stopTimers();
-            els.menuContent.style.display = 'none'; els.endGameContent.style.display = 'none';
-            els.pauseContent.style.display = 'block'; els.mainMenu.classList.remove('hidden');
-        }
-
-        function closePauseMenu() {
-            els.mainMenu.classList.add('hidden'); STATE.phase = STATE.pausedPhase;
-            if(STATE.phase === 'RECALLING') startRecallTimer();
-        }
-
-        els.openMenuBtn.addEventListener('click', openPauseMenu);
-        els.resumeBtn.addEventListener('click', closePauseMenu);
+        // Menu & Inputs
+        els.openMenuBtn.addEventListener('click', () => { STATE.pausedPhase = STATE.phase; STATE.phase = 'PAUSED'; stopTimers(); els.menuContent.style.display = 'none'; els.pauseContent.style.display = 'block'; els.mainMenu.classList.remove('hidden'); });
+        els.resumeBtn.addEventListener('click', () => { els.mainMenu.classList.add('hidden'); STATE.phase = STATE.pausedPhase; if(STATE.phase==='RECALLING') startRecallTimer(); });
         els.restartBtn.addEventListener('click', () => { els.mainMenu.classList.add('hidden'); resetLevel(1, true); });
-        els.exitBtn.addEventListener('click', () => {
-            STATE.phase = 'MENU'; stopTimers();
-            els.gameUiElements.forEach(el => el.classList.remove('active'));
-            els.pauseContent.style.display = 'none'; els.menuContent.style.display = 'flex';
-        });
+        els.exitBtn.addEventListener('click', () => { STATE.phase = 'MENU'; stopTimers(); els.gameUiElements.forEach(el => el.classList.remove('active')); els.pauseContent.style.display='none'; els.menuContent.style.display='flex'; });
+        els.startSystemBtn.addEventListener('click', () => { els.mainMenu.classList.add('hidden'); initAudio(); els.gameUiElements.forEach(el=>el.classList.add('active')); els.mobileControls.style.display = ('ontouchstart' in window) ? 'grid' : 'none'; resetLevel(1, true); });
+        els.leftHandToggle.addEventListener('change', (e) => { STATE.isLeftHanded = e.target.checked; els.mobileControls.classList.toggle('controls-left', STATE.isLeftHanded); els.mobileControls.classList.toggle('controls-right', !STATE.isLeftHanded); });
+        els.btnInstructions.addEventListener('click', () => { els.contentInstructions.classList.toggle('open'); });
 
-        els.startSystemBtn.addEventListener('click', () => {
-            STATE.gameStarted = true; els.mainMenu.classList.add('hidden'); startGame();
-        });
-
-        els.leftHandToggle.addEventListener('change', (e) => {
-            STATE.isLeftHanded = e.target.checked;
-            els.mobileControls.classList.toggle('controls-left', STATE.isLeftHanded);
-            els.mobileControls.classList.toggle('controls-right', !STATE.isLeftHanded);
-        });
-
-        els.btnInstructions.addEventListener('click', () => { els.contentWhyEcho.classList.remove('open'); els.contentInstructions.classList.toggle('open'); });
-        els.btnWhyEcho.addEventListener('click', () => { els.contentInstructions.classList.remove('open'); els.contentWhyEcho.classList.toggle('open'); });
-
-        function startGame() {
-            initAudio(); els.gameUiElements.forEach(el => el.classList.add('active')); resetLevel(1, true);
-        }
-
-        function resetLevel(lvl, fullReset = false) {
+        function resetLevel(lvl, full=false) {
             stopTimers(); STATE.level = lvl; STATE.sequence = []; STATE.phase = 'INPUT'; STATE.recallIndex = 0;
-            if (fullReset) STATE.attemptsLeft = CONFIG.maxAttempts;
-            els.history.innerHTML = ''; els.footer.classList.remove('visible'); els.box.classList.remove('exam-mode');
+            if(full) STATE.attemptsLeft = CONFIG.maxAttempts;
+            els.history.innerHTML=''; els.footer.classList.remove('visible'); els.box.classList.remove('exam-mode');
             els.attempts.classList.remove('visible'); els.timerDisplay.classList.remove('visible'); els.subStatus.classList.remove('visible');
-            updateUI();
-            const targetLength = STATE.level + 3;
-            els.status.innerText = `LEVEL ${lvl}`; els.status.className = "status-text status-trip";
-            els.subStatus.innerText = `DRÜCKE ${targetLength} TASTEN`; els.subStatus.className = "sub-status visible input-hint";
+            updateUI(); els.status.innerText = `LEVEL ${lvl}`; els.status.className = "status-text"; els.subStatus.innerText="EINGABE"; els.subStatus.className="sub-status visible";
         }
-
         function updateUI() {
             els.levelNum.innerText = STATE.level; els.attempts.innerText = `HP: ${STATE.attemptsLeft}`;
-            let current = 0; let target = STATE.level + 3;
-            if (STATE.phase === 'INPUT') current = STATE.sequence.length;
-            else if (STATE.phase === 'READING') current = STATE.sequence.length;
-            else if (STATE.phase === 'SUCCESS_ANIM') current = target;
-            else current = STATE.recallIndex;
-            els.counter.innerText = `${current} / ${target}`;
+            let t = STATE.level+3; let c = (STATE.phase==='INPUT'||STATE.phase==='READING') ? STATE.sequence.length : (STATE.phase==='SUCCESS_ANIM' ? t : STATE.recallIndex);
+            els.counter.innerText = `${c} / ${t}`;
         }
-
         function handleInput(key) {
-            if (!arrows[key] || ['READING','FAILED','PAUSED','SUCCESS_ANIM','MENU'].includes(STATE.phase)) return;
+            if(!arrows[key] || ['READING','FAILED','PAUSED','SUCCESS_ANIM','MENU'].includes(STATE.phase)) return;
             triggerVisuals(key); playKeySound(key);
-            if (STATE.phase === 'INPUT') {
+            if(STATE.phase==='INPUT') {
                 STATE.sequence.push(key); updateUI();
-                if (STATE.sequence.length >= STATE.level + 3) startReadingPhase();
-            } else if (STATE.phase === 'READY_TO_RECALL' || STATE.phase === 'RECALLING') {
-                if (STATE.phase === 'READY_TO_RECALL') { STATE.phase = 'RECALLING'; startRecallTimer(); }
-                else resetRecallTimer();
-                checkRecall(key);
+                if(STATE.sequence.length >= STATE.level+3) { STATE.phase='READING'; els.subStatus.classList.remove('visible'); els.footerText.innerText=AFFIRMATIONS[(STATE.level-1)%AFFIRMATIONS.length]; els.footer.classList.add('visible'); els.status.innerText="MERKEN"; setTimeout(()=>{if(STATE.phase!=='PAUSED') startRecall();}, CONFIG.readingTime); }
+            } else if(STATE.phase==='READY_TO_RECALL' || STATE.phase==='RECALLING') {
+                if(STATE.phase==='READY_TO_RECALL') { STATE.phase='RECALLING'; startRecallTimer(); } else resetRecallTimer();
+                if(key === STATE.sequence[STATE.recallIndex]) {
+                    STATE.recallIndex++; const s=document.createElement('span'); s.innerText=arrows[key].char; s.className='history-arrow'; els.history.appendChild(s); updateUI();
+                    if(STATE.recallIndex >= STATE.level+3) { stopTimers(); STATE.phase='SUCCESS_ANIM'; els.status.innerHTML='<i class="fa-solid fa-check"></i>'; triggerFlash('white'); setTimeout(()=>{ if(STATE.level<CONFIG.maxLevel) resetLevel(STATE.level+1,true); else { STATE.phase='MENU'; els.endGameContent.style.display='block'; els.mainMenu.classList.remove('hidden'); } }, 3000); }
+                } else { stopTimers(); playErrorSound(); STATE.phase='FAILED'; STATE.attemptsLeft--; updateUI(); triggerFlash('red'); els.box.style.borderColor='red'; els.status.innerText="FEHLER"; setTimeout(()=>{els.box.style.borderColor=''; if(STATE.attemptsLeft>0) startRecall(); else { els.status.innerText="GAME OVER"; setTimeout(()=>resetLevel(1,true),2000); }}, 1000); }
             }
         }
+        function startRecall() { STATE.phase='READY_TO_RECALL'; STATE.recallIndex=0; els.history.innerHTML=''; els.box.classList.add('exam-mode'); els.attempts.classList.add('visible'); els.timerDisplay.classList.add('visible'); els.subStatus.innerText="WIEDERHOLEN"; els.subStatus.classList.add('visible'); els.status.innerText="PRÜFUNG"; els.timerDisplay.innerHTML="START"; updateUI(); }
+        
+        let actTimer; function startRecallTimer() { let dl = Date.now()+CONFIG.timePerKeyRecall; if(actTimer) clearInterval(actTimer); actTimer=setInterval(()=>{ if(STATE.phase==='PAUSED'){dl+=10;return;} let l=dl-Date.now(); if(l<=0){clearInterval(actTimer); els.timerDisplay.innerText="0.00"; handleInput('ERROR');} else els.timerDisplay.innerText=(l/1000).toFixed(2); },10); }
+        function resetRecallTimer(){startRecallTimer();} function stopTimers(){if(actTimer)clearInterval(actTimer);}
 
-        function startReadingPhase() {
-            STATE.phase = 'READING';
-            els.subStatus.classList.remove('visible');
-            els.footerText.innerText = AFFIRMATIONS[(STATE.level - 1) % AFFIRMATIONS.length];
-            els.footer.classList.add('visible');
-            els.status.innerText = "MERKEN..."; els.status.className = "status-text status-reading";
-            setTimeout(() => { if(STATE.phase !== 'PAUSED') startRecallPhase(); }, CONFIG.readingTime);
-        }
-
-        function startRecallPhase() {
-            STATE.phase = 'READY_TO_RECALL'; STATE.recallIndex = 0; els.history.innerHTML = '';
-            els.box.classList.add('exam-mode'); els.attempts.classList.add('visible'); els.timerDisplay.classList.add('visible');
-            els.subStatus.innerText = "WIEDERHOLEN"; els.subStatus.className = "sub-status visible";
-            els.status.innerText = "PRÜFUNG"; els.status.className = "status-text status-static";
-            els.timerDisplay.innerHTML = "<span class='green-text'>START</span>";
-            updateUI();
-        }
-
-        function checkRecall(key) {
-            if (key === STATE.sequence[STATE.recallIndex]) {
-                STATE.recallIndex++;
-                const s = document.createElement('span'); s.innerText = arrows[key].char; s.className = 'history-arrow'; els.history.appendChild(s);
-                updateUI();
-                if (STATE.recallIndex >= STATE.level + 3) levelSuccess();
-            } else { failLevel(); }
-        }
-
-        function levelSuccess() {
-            stopTimers(); STATE.phase = 'SUCCESS_ANIM';
-            els.status.className = "status-text"; els.status.innerHTML = `<div class="success-msg">OK <i class="fa-solid fa-check"></i></div>`;
-            els.subStatus.classList.remove('visible'); triggerFlash('white');
-            setTimeout(() => {
-                if (STATE.level < CONFIG.maxLevel) resetLevel(STATE.level + 1, true);
-                else showEndGame();
-            }, 3000);
-        }
-
-        function showEndGame() {
-            STATE.phase = 'MENU'; stopTimers(); els.menuContent.style.display = 'none';
-            els.pauseContent.style.display = 'none'; els.handToggleContainer.style.display = 'none';
-            els.endGameContent.style.display = 'block'; els.mainMenu.classList.remove('hidden');
-        }
-
-        let activeTimerInterval, activeDeadline;
-        function startRecallTimer() {
-            activeDeadline = Date.now() + CONFIG.timePerKeyRecall;
-            if (activeTimerInterval) clearInterval(activeTimerInterval);
-            activeTimerInterval = setInterval(() => {
-                if (STATE.phase === 'PAUSED') { activeDeadline += 10; return; }
-                const left = activeDeadline - Date.now();
-                if (left <= 0) { clearInterval(activeTimerInterval); els.timerDisplay.innerText = "0.00"; failLevel(); }
-                else els.timerDisplay.innerText = (left / 1000).toFixed(2);
-            }, 10);
-        }
-        function resetRecallTimer() { startRecallTimer(); }
-        function stopTimers() { if (activeTimerInterval) clearInterval(activeTimerInterval); }
-
-        function failLevel() {
-            stopTimers(); playErrorSound(); STATE.phase = 'FAILED'; STATE.attemptsLeft--; updateUI(); triggerFlash('red');
-            els.box.style.borderColor = "var(--accent-red)";
-            setTimeout(() => {
-                els.box.style.borderColor = "";
-                if (STATE.attemptsLeft > 0) { els.status.innerText = "FEHLER"; setTimeout(() => startRecallPhase(), 1000); }
-                else { els.status.innerText = "GAME OVER"; setTimeout(() => resetLevel(STATE.level > 1 ? STATE.level - 1 : 1, true), 2000); }
-            }, 200);
-        }
-
-        document.addEventListener('keydown', (e) => { if (arrows[e.code]) { e.preventDefault(); handleInput(e.code); } });
-        const handleTouch = (e) => {
-            const key = e.currentTarget.dataset.key;
-            if (key) { e.preventDefault(); handleInput(key); }
-        };
-        document.querySelectorAll('.d-btn').forEach(btn => {
-            btn.addEventListener('touchstart', handleTouch, {passive: false});
-            btn.addEventListener('mousedown', handleTouch);
-        });
+        document.addEventListener('keydown', e=>{if(arrows[e.code]){e.preventDefault(); handleInput(e.code);}});
+        const touchH = e => { const k=e.currentTarget.dataset.key; if(k){e.preventDefault(); handleInput(k);} };
+        document.querySelectorAll('.d-btn').forEach(b=>{b.addEventListener('touchstart', touchH, {passive:false}); b.addEventListener('mousedown', touchH);});
     </script>
 </body>
 </html>
